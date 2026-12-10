@@ -1,0 +1,28 @@
+[project]
+name = "portafolio-rag-api"
+version = "0.1.0"
+description = "Microservicio RAG asíncrono en FastAPI + Gemini API desplegado en Google Cloud Run para santiagoavirama.dev"
+readme = "README.md"
+authors = [
+    { name = "DevAvirama", email = "santyaviramagnf@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.166.0",
+    "google-genai>=3.9.0",
+    "numpy>=2.5.5",
+    "pydantic-settings>=2.16.4",
+    "slowapi>=0.1.10",
+    "uvicorn[standard]>=0.56.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
