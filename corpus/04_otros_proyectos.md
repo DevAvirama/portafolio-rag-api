@@ -13,4 +13,4 @@ autenticación stateless con JWT, hashing de contraseñas con Bcrypt, control de
 ## DannyWebPage — Landing Page de Servicios Jurídicos
 Landing page entregada a cliente real del sector jurídico (Derecho Laboral y Seguridad Social), construida con HTML5 semántico, CSS3 moderno
 (Grid, Flexbox, Custom Properties) y JavaScript puro sin dependencias pesadas, optimizada para carga rápida en móvil y escritorio.
-Repositorio: `https://github.com/DevAvirama/DannyWebPage`.
+Sitio en vivo: `https://devavirama.github.io/DannyWebPage/` · Repositorio: `https://github.com/DevAvirama/DannyWebPage`.

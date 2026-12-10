@@ -1,6 +1,7 @@
 """Tests unitarios y de integración para portafolio-rag-api (0 llamadas reales a Gemini)."""
 
 import json
+import math
 from pathlib import Path
 
 import pytest
@@ -11,6 +12,12 @@ from app.main import app, limiter
 from app.prompt import build_user_prompt
 from app.retrieval import VectorIndex
 from app.schemas import StructuredGeneration
+from scripts.build_index import (
+    CORPUS_DIR,
+    EMBEDDING_DIM,
+    OUTPUT_PATH,
+    chunk_by_sections,
+)
 
 
 class FakeAsyncLLM:
@@ -255,3 +262,26 @@ def test_prompt_serialization_escapes_delimiters(sample_index: VectorIndex) -> N
     parsed = json.loads(serialized)
     assert parsed["untrusted_user_question"] == malicious
     assert len(parsed["context_chunks"]) == 1
+
+
+def test_committed_index_matches_corpus_chunks() -> None:
+    """Verifica offline 1:1 que data/index.json coincida exactamente con los chunks de corpus/*.md."""
+    expected_chunks: list[dict] = []
+    for md_file in sorted(CORPUS_DIR.glob("*.md")):
+        expected_chunks.extend(chunk_by_sections(md_file))
+
+    index_payload = json.loads(OUTPUT_PATH.read_text(encoding="utf-8"))
+    actual_chunks = index_payload["chunks"]
+
+    assert index_payload["embedding_dim"] == EMBEDDING_DIM
+    assert len(actual_chunks) == len(expected_chunks)
+
+    seen_ids: set[str] = set()
+    for expected, actual in zip(expected_chunks, actual_chunks, strict=True):
+        for field in ("id", "source", "doc_title", "section", "text"):
+            assert actual[field] == expected[field], f"Desajuste en {field} para {expected['id']}"
+        assert actual["id"] not in seen_ids
+        seen_ids.add(actual["id"])
+        emb = actual.get("embedding")
+        assert isinstance(emb, list) and len(emb) == EMBEDDING_DIM
+        assert all(isinstance(v, (int, float)) and math.isfinite(v) for v in emb)
