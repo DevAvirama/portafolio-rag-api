@@ -79,6 +79,14 @@ flowchart LR
 - **Validación Defensiva de Archivos:** Verificación estricta de cabeceras MIME (`image/jpeg`, `image/png`, `image/webp`) y límite estricto de 5 MB antes de procesar el buffer en memoria volátil, sin almacenar imágenes sensibles en disco.
 - **Automatización de Calidad (CI):** Pipeline en GitHub Actions y hooks de `pre-commit` que ejecutan análisis estático y formateo con **Ruff**, además de suites de pruebas unitarias y asíncronas con **Pytest** (`pytest-asyncio`).
 
+## ADR — Despliegue Serverless de la Demo Pública (`doc-scan-api` en Cloud Run)
+
+- **Servicio en producción:** `doc-scan-api` (`https://doc-scan-api-11151434707.us-central1.run.app`, imagen `:v1` de `614 MB` no-root UID `1001`) desplegado en Google Cloud Run (`us-central1`) como microservicio independiente de `portafolio-rag-api`, calibrado para cargas multimodales (`1 GiB RAM`, `1 vCPU`, `concurrency=10`, `timeout=45s`, `min-instances=0`, `max-instances=2`).
+- **Demo interactiva en el portafolio:** El widget `DocScanDemo` en `https://www.santiagoavirama.dev/proyectos/doc-scan` permite probar el pipeline en 1 clic con una factura sintética o subir imágenes (`JPEG`, `PNG`, `WEBP`) y documentos `PDF` reales (máx. `5 MB`), aplicando coerción numérica defensiva para campos `Decimal` serializados como texto.
+- **Defensa en profundidad sobre binarios:** Un middleware ASGI corta cuerpos mayores a `5 MB` con HTTP `413` antes de acumular en RAM; luego se inspeccionan los *magic bytes* reales (`JPEG`, `PNG`, `WEBP`, `PDF` + `%%EOF`, bloqueando PDFs cifrados `/Encrypt`) sin confiar en la extensión ni en `Content-Type`.
+- **Separación probabilística vs. determinista:** Gemini Multimodal (`gemini-3.5-flash-lite` vía `client.aio`, timeout `22 s` y *Structured Outputs*) extrae los campos del documento, y un validador determinista en Python con aritmética `Decimal` verifica cada línea (`quantity * unit_price`), suma subtotales y contrasta contra `total_amount` (impuesto incluido o discriminado), emitiendo la bandera `has_discrepancy` y observaciones detalladas.
+- **Observabilidad y privacidad por diseño:** Procesamiento 100 % efímero en RAM sin almacenamiento en disco y *logging* estructurado en JSON hacia Cloud Logging (`blur_score`, `media_type`, `latency_ms`, `has_discrepancy`, `tax_mode`) sin registrar PII (nombres, NITs ni ítems). En pruebas reales sobre Cloud Run, la extracción de facturas en PDF nativo e imagen registró latencias de `1.3 s – 2.5 s` con `HTTP/2 200` y costo neto `$0` cubierto al 100 % por créditos de GCP.
+
 ## Repositorios del Ecosistema
 
 - **Monorepo Completo (`doc-scan-monorepo`):** [https://github.com/DevAvirama/doc-scan-monorepo](https://github.com/DevAvirama/doc-scan-monorepo)
