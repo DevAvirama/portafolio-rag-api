@@ -20,3 +20,11 @@ Santiago Avirama Gurrute es desarrollador Full-Stack enfocado en arquitectura de
 
 ## Enfoque de Ingeniería y Disponibilidad
 Prioriza diseño modular (Arquitectura Hexagonal / Clean Architecture), seguridad por defecto (RBAC, mínimo privilegio, cero secretos en repositorios), validación determinista sobre salidas de LLMs y despliegues reproducibles con Docker. Disponible para empleo o contrato de aprendizaje (Etapa Productiva SENA 2027-1), roles Full-Stack / Backend y proyectos técnicos remotos o en Popayán / Cauca, Colombia.
+
+## Contacto y disponibilidad
+¿Cómo contactar o contratar a Santiago? Por correo a santyaviramagnf@gmail.com, por LinkedIn (https://www.linkedin.com/in/santiago-avirama-cyberti) o por GitHub (https://github.com/DevAvirama). En https://santiagoavirama.dev está el botón «Contáctame» y la descarga del CV en español e inglés.
+Está disponible para empleo o contrato de aprendizaje (etapa productiva SENA 2027-1), en Popayán, Cauca, Colombia, o en modalidad remota o híbrida.
+
+## Idiomas
+¿Habla inglés? Do you speak English? Santiago es hablante nativo de español. Su nivel de inglés es A1 (básico), certificado por Platzi.
+

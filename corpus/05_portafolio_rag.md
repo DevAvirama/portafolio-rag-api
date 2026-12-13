@@ -16,7 +16,7 @@ stack:
   - "GCP Secret Manager & IAM"
   - "Docker Multi-Stage (uv)"
   - "Pytest & Ruff"
-  - "Next.js 16 / Framer Motion"
+  - "Next.js 16"
 repos:
   - label: "Microservicio Backend (portafolio-rag-api)"
     url: "https://github.com/DevAvirama/portafolio-rag-api"
