@@ -2,7 +2,7 @@
 title: "doc-scan-monorepo — Extracción Inteligente de Documentos bajo Arquitectura Hexagonal"
 summary: "Monorepo distribuido con API transaccional bajo Arquitectura Hexagonal, microservicio de control de calidad óptica con OpenCV e inferencia estructurada con Gemini API, y frontend reactivo en Next.js."
 date: "2026-09"
-role: "Arquitecto de Software y Desarrollador Backend/Full Stack"
+role: "Desarrollador Backend / Full Stack"
 stack:
   - "Python 3.11+"
   - "FastAPI"
@@ -33,37 +33,42 @@ La digitalización contable de recibos y facturas físicas suele fallar en produ
 El monorepo integra tres aplicaciones contenerizadas (`web`, `core_api` y `cv_service`) que se comunican mediante contratos HTTP estrictamente tipados:
 
 ```mermaid
-flowchart LR
+flowchart TD
     subgraph Cliente["Frontend (apps/web)"]
-        UI["Next.js + TypeScript UI"]
+        direction TB
+        UI["Next.js + TypeScript UI<br/>(DocScanDemo + coerción Decimal)"]
     end
 
     subgraph Core["Núcleo de Dominio (apps/core_api)"]
-        API["FastAPI Adapter (/api/v1/documents)"]
-        UC["Use Cases (ScanDocument / GetDocument)"]
-        Ports["Domain Ports (IDocumentRepository / ICVClient)"]
+        direction TB
+        API["FastAPI Adapter<br/>(/api/v1/documents)"]
+        UC["Use Cases<br/>(ScanDocument / GetDocument)"]
+        Ports["Domain Ports<br/>(IDocumentRepository / ICVClient)"]
         Repo["SQLAlchemy Async Repository"]
         HTTP["HTTPX CV Adapter"]
-        UI -->|"POST multipart/form-data"| API
-        API --> UC
-        UC --> Ports
+        API --> UC --> Ports
         Ports --> Repo
         Ports --> HTTP
     end
 
-    subgraph Vision["Microservicio CV (apps/cv_service)"]
-        CV_API["FastAPI (/api/v1/extract)"]
-        Lap["OpenCV Blur Check (Varianza Laplaciana)"]
-        Gem["Gemini Vision API (Structured Outputs)"]
-        HTTP -->|"Imagen binaria"| CV_API
-        CV_API --> Lap
-        Lap -->|"blur_score >= umbral"| Gem
+    subgraph Vision["Microservicio Multimodal (apps/cv_service · Cloud Run)"]
+        direction TB
+        CV_API["FastAPI (/api/extract)<br/>ASGI 5 MB + Magic Bytes"]
+        Lap["OpenCV Blur Check<br/>(Imágenes) · PDF Nativo"]
+        Gem["Gemini 3.5 Flash-Lite<br/>(client.aio + Structured Outputs)"]
+        Ver["Verificador Determinista<br/>(Decimal + has_discrepancy)"]
+        CV_API --> Lap --> Gem --> Ver
     end
 
     subgraph Datos["Persistencia Relacional"]
+        direction TB
         PG[("PostgreSQL / Supabase")]
-        Repo -->|"Transacción Atómica"| PG
     end
+
+    UI -->|"POST multipart/form-data"| API
+    UI -.->|"Demo efímera Cloud Run"| CV_API
+    HTTP -->|"Imagen o PDF binario"| CV_API
+    Repo -->|"Transacción Atómica"| PG
 ```
 
 ## Decisiones Técnicas Clave
@@ -75,17 +80,16 @@ flowchart LR
 
 ## Seguridad y Calidad
 
-- **Contenedores Multi-Etapa sin Privilegios (Non-Root):** En el monorepo local, `core_api` emplea builds multi-etapa con `uv` sobre `python:3.11-slim` (`UID 10001`), mientras que `cv_service` (`doc-scan-api` en Cloud Run) compila su entorno reproducible en `/app/.venv` sobre `python:3.12-slim-bookworm` bajo `appuser` (`UID 1001`) con escucha dinámica en `$PORT` (`PORT=8001` en `docker-compose.yml`).
-- **Validación Defensiva de Archivos:** Corte streaming HTTP `413` (`> 5 MB`) a nivel ASGI, inspección de *magic bytes* reales (`JPEG`, `PNG`, `WEBP`, `PDF`), verificación previa de dimensiones en cabecera binaria (`<= 25 MP` y `<= 8192 px` antes de decodificar con OpenCV) y validación estructural/cifrado real de PDF con `pypdf`, sin persistir documentos procesados.
+- **Contenedores Multi-Etapa sin Privilegios (Non-Root):** En el monorepo local, `core_api` emplea builds multi-etapa con `uv` sobre `python:3.11-slim` (`UID 10001`), mientras que `cv_service` (`doc-scan-api` en Cloud Run) compila su entorno reproducible en `/app/.venv` sobre `python:3.12-slim-bookworm` bajo `appuser` (`UID 1001`) con escucha dinámica en `$PORT` (y `PORT=8001` fijado en `docker-compose.yml`).
+- **Validación Defensiva de Archivos:** Corte streaming HTTP `413` (> `5 MB`) a nivel ASGI, inspección de *magic bytes* reales (`JPEG`, `PNG`, `WEBP`, `PDF`), verificación previa de dimensiones en cabecera binaria (`<= 25 MP` y `<= 8192 px` antes de decodificar con OpenCV) y validación estructural/cifrado real de PDF con `pypdf`, sin persistir documentos procesados.
 - **Automatización de Calidad (CI):** Pipeline en GitHub Actions y hooks de `pre-commit` que ejecutan análisis estático y formateo con **Ruff**, además de suites de pruebas unitarias y asíncronas con **Pytest** (`pytest-asyncio`).
 
 ## ADR — Despliegue Serverless de la Demo Pública (`doc-scan-api` en Cloud Run)
 
-- **Servicio en producción:** `doc-scan-api` (`https://doc-scan-api-11151434707.us-central1.run.app`, imagen `:v2` multi-stage en Python 3.12 no-root UID `1001`) desplegado en Google Cloud Run (`us-central1`) como microservicio independiente de `portafolio-rag-api`, calibrado para cargas multimodales (`1 GiB RAM`, `1 vCPU`, `concurrency=10`, `timeout=45s`, `min-instances=0`, `max-instances=2`).
-- **Demo interactiva en el portafolio:** El widget `DocScanDemo` en `https://www.santiagoavirama.dev/proyectos/doc-scan` permite probar el pipeline en 1 clic con una factura sintética o subir imágenes (`JPEG`, `PNG`, `WEBP`) y documentos `PDF` reales (máx. `5 MB`), aplicando coerción numérica defensiva para campos `Decimal` serializados como texto.
-- **Defensa en profundidad sobre binarios y memoria:** Un middleware ASGI corta cuerpos mayores a `5 MB` con HTTP `413` (tanto por `Content-Length` como en *streaming* multipart) antes de acumular el archivo; luego se validan *magic bytes* reales, dimensiones en cabecera (`<= 25 MP`) antes de `cv2.imdecode`, redimensionado previo al Laplaciano en `asyncio.to_thread` con semáforo de concurrencia, y validación estructural/cifrado de PDF con `pypdf`.
-- **Separación probabilística vs. determinista:** Gemini Multimodal (`gemini-3.5-flash-lite` vía `client.aio`, timeout `22 s` y *Structured Outputs*) extrae los campos del documento, y un validador determinista en Python con aritmética `Decimal` acotada (`<= 10^12`) verifica cada línea (`quantity * unit_price`), suma subtotales, contrasta contra `total_amount` y distingue explícitamente recibos sin desglose de ítems (`verification_performed=false`).
-- **Observabilidad y privacidad por diseño:** Procesamiento efímero sin persistencia de facturas (cerrando de inmediato cualquier buffer temporal), Uvicorn con `--no-access-log` y *logging* de aplicación estructurado en JSON hacia Cloud Logging (`blur_score`, `media_type`, `latency_ms`, `has_discrepancy`, `tax_mode`, plantillas de ruta) sin registrar PII (nombres, NITs ni ítems). En pruebas reales sobre Cloud Run, la extracción de facturas en PDF nativo e imagen registró latencias de `1.3 s – 2.5 s` con `HTTP/2 200` y costo neto `$0` cubierto al 100 % por créditos de GCP.
+- **Aislamiento de servicios (SRP):** `doc-scan-api` corre en un servicio Cloud Run independiente de `portafolio-rag-api`, calibrado para payloads multimodales (`1 GiB RAM`, `1 vCPU`, `concurrency=10`, `timeout=45s`, `min-instances=0`, `max-instances=2`), aislando picos de memoria de OpenCV y permitiendo escalado a cero en reposo.
+- **Defensa en profundidad sobre binarios y memoria:** Un middleware ASGI corta flujos HTTP mayores a `5 MB` con `413` (tanto por `Content-Length` como en *streaming* multipart) antes de acumular el archivo; luego se validan *magic bytes* reales, dimensiones en cabecera (`<= 25 MP`) antes de `cv2.imdecode`, redimensionado previo al Laplaciano en `asyncio.to_thread` con semáforo de concurrencia, y validación estructural/cifrado de PDF con `pypdf`.
+- **Separación probabilística vs. determinista:** Gemini Multimodal (`gemini-3.5-flash-lite` vía `client.aio` con timeout de `22 s` y *Structured Outputs*) extrae los campos del documento, pero un validador determinista en Python con aritmética `Decimal` acotada (`<= 10^12`) verifica cada línea (`quantity * unit_price`), suma subtotales, contrasta contra `total_amount` y distingue explícitamente recibos sin desglose de ítems (`verification_performed=false`).
+- **Observabilidad y privacidad por diseño:** Procesamiento efímero sin persistencia de facturas (cerrando de inmediato cualquier buffer temporal), Uvicorn con `--no-access-log` y *logging* de aplicación estructurado en JSON hacia Cloud Logging (`blur_score`, `media_type`, `latency_ms`, `has_discrepancy`, `tax_mode`, plantillas de ruta) sin registrar nombres de comercios, NITs ni ítems. En pruebas de producción sobre Cloud Run (`us-central1`), la extracción end-to-end registró `1.3 s – 2.5 s` de latencia con `HTTP/2 200` y CORS validado.
 
 ## Repositorios del Ecosistema
 

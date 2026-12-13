@@ -1,9 +1,8 @@
 ---
 title: "Ecosistema PorciTech — Plataforma Integral de Gestión y Biometría Porcina"
-summary: "Ecosistema productivo desplegado en Microsoft Azure (porcitech.me) de 4 módulos (Web Next.js 16, API FastAPI, Visión Artificial YOLOv8n-seg/XGBoost/ArUco y App Móvil Flutter Offline-First con APK) para trazabilidad zootécnica y pesaje sin contacto."
+summary: "Ecosistema desplegado en Microsoft Azure de 4 módulos (Web Next.js 16, API FastAPI, Visión Artificial YOLOv8n-seg/ArUco y App Móvil Flutter Offline-First con APK) para trazabilidad zootécnica y pesaje sin contacto."
 date: "2026-12"
 role: "Scrum Master y Desarrollador Full Stack End-to-End"
-liveUrl: "https://porcitech.me"
 mobileAppUrl: "https://drive.google.com/drive/folders/1n1IvxP3fVUZj60PIBi_VnUuIzRq7y5DD?usp=sharing"
 stack:
   - "Next.js 16"
@@ -13,7 +12,6 @@ stack:
   - "PostgreSQL 16 / TimescaleDB"
   - "YOLOv8n-seg"
   - "OpenCV / ArUco"
-  - "XGBoost"
   - "Flutter (Riverpod 3)"
   - "Docker"
   - "Caddy 2 (HTTPS/HTTP3)"
@@ -38,47 +36,48 @@ En la industria porcícola tradicional (y particularmente en la unidad productiv
 1. **Estrés y riesgo biológico en el pesaje manual:** Conducir a los animales hacia básculas mecánicas genera estrés agudo, pérdida temporal de peso, lesiones físicas y riesgos ergonómicos para los operarios.
 2. **Desconexión en zonas rurales:** Los galpones de producción suelen carecer de cobertura estable de internet, lo que provoca registros en papel propensos a extravío, duplicación de datos y transcripciones tardías.
 
-**PorciTech (v4.1.0)** digitaliza la operación en granja de extremo a extremo, combinando una plataforma web en producción (**[porcitech.me](https://porcitech.me)**), captura móvil Android **offline-first** en corral e inferencia de visión por computador sin contacto.
+**PorciTech (v4.1.0)** digitaliza la operación en granja de extremo a extremo, combinando una plataforma web desplegada en Azure, captura móvil Android **offline-first** en corral e inferencia de visión por computador sin contacto.
 
-## Acceso en Producción y Descargas
+## Demo y Descargas
 
-- **Plataforma Web en Producción:** [https://porcitech.me](https://porcitech.me) (enrutada con TLS/HTTPS automático y HTTP/3 sobre Microsoft Azure).
-- **App Móvil Android (APK Release):** [Descargar PorciTech Mobile en Google Drive](https://drive.google.com/drive/folders/1n1IvxP3fVUZj60PIBi_VnUuIzRq7y5DD?usp=sharing) (compilada contra `https://api.porcitech.me/api/v1` y con selector de servidor LAN desde la pantalla de inicio de sesión).
+- **Plataforma Web:** demo disponible a solicitud. La VM de Azure (`porcitech.me`) se enciende para las demostraciones.
+- **App Móvil Android (APK Release):** [Descargar PorciTech Mobile en Google Drive](https://drive.google.com/drive/folders/1n1IvxP3fVUZj60PIBi_VnUuIzRq7y5DD?usp=sharing) (compilada contra `https://api.porcitech.me/api/v1`, que responde solo con la VM encendida, y con selector de servidor LAN desde la pantalla de inicio de sesión).
 
-## Arquitectura en Producción (Microsoft Azure)
+## Arquitectura de Despliegue (Microsoft Azure)
 
-El ecosistema opera en una VM de **Microsoft Azure** (`Ubuntu 24.04 LTS`) mediante **Docker Compose** sobre una red puente privada (`porcitech-net`) donde ni la base de datos ni la API ni Next.js exponen puertos públicos directos. **Caddy 2** actúa como único punto de entrada HTTPS/HTTP3 (`porcitech.me` y `api.porcitech.me`), mientras que en producción la API Core carga directamente en memoria los pesos de **YOLOv8n-seg** y **XGBoost** durante el `lifespan` de FastAPI para optimizar el uso de RAM:
+El ecosistema opera en una VM de **Microsoft Azure** (`Ubuntu 24.04 LTS`) mediante **Docker Compose** sobre una red puente privada (`porcitech-net`) donde ni la base de datos ni la API ni Next.js exponen puertos públicos directos. **Caddy 2** actúa como único punto de entrada HTTPS/HTTP3 (`porcitech.me` y `api.porcitech.me`), mientras que la API Core carga en memoria los pesos de **YOLOv8n-seg** durante el `lifespan` de FastAPI para optimizar el uso de RAM:
 
 ```mermaid
 flowchart TD
     subgraph Clientes["Clientes y Operación en Campo"]
-        WebUser["Navegador Web (Admin / Vet / Operario)"]
-        QRUser["Pasaporte Sanitario Público (/trace/id)"]
-        Mob["PorciTech Mobile APK (Flutter Offline-First)"]
-        Cam["Cámara IP Dahua en Granja (RTSP)"]
+        direction TB
+        WebUser["Navegador Web<br/>(Admin / Vet / Operario)"]
+        QRUser["Pasaporte Sanitario Público<br/>(/trace/id)"]
+        Mob["PorciTech Mobile APK<br/>(Flutter Offline-First)"]
+        Cam["Cámara IP Dahua en Granja<br/>(RTSP)"]
     end
 
     subgraph Cloud["Microsoft Azure VM (Red Privada Docker: porcitech-net)"]
-        Caddy["Caddy 2 Reverse Proxy (HTTPS / HTTP3 / Let's Encrypt)"]
-        Front["porcitech-frontend (Next.js 16 Standalone + React 19)"]
-        API["porcitech-api (FastAPI 66 Endpoints + YOLOv8n-seg / ArUco / XGBoost)"]
-        DB[("PostgreSQL 16 + TimescaleDB (17 Tablas + Continuous Aggregates)")]
+        direction TB
+        Caddy["Caddy 2 Reverse Proxy<br/>(HTTPS / HTTP3 / Let's Encrypt)"]
+        Front["porcitech-frontend<br/>(Next.js 16 Standalone + React 19)"]
+        API["porcitech-api<br/>(FastAPI 66 Endpoints + YOLOv8n-seg / ArUco)"]
+        DB[("PostgreSQL 16 + TimescaleDB<br/>(17 Tablas + Continuous Aggregates)")]
+        Caddy --> Front
+        Caddy --> API
+        Front <-->|"SSR Interno http://api:8000"| API
+        API --> DB
     end
 
     WebUser -->|"HTTPS porcitech.me"| Caddy
     QRUser -->|"HTTPS porcitech.me/trace/id"| Caddy
     Mob <-->|"HTTPS api.porcitech.me (Outbox FIFO + UUID)"| Caddy
     Cam -->|"Túnel Inverso SSH Cifrado"| API
-
-    Caddy --> Front
-    Caddy --> API
-    Front <-->|"SSR Interno http://api:8000"| API
-    API --> DB
 ```
 
 ## Decisiones Técnicas Clave
 
-- **Pipeline Biométrico Híbrido Multivista (YOLOv8n-seg + ArUco + Momentos de Hu + XGBoost):** En lugar de depender de una distancia fija de cámara, el motor de visión detecta marcadores fiduciarios **ArUco** multi-diccionario (`DICT_4X4_100`, `DICT_4X4_50`, `DICT_5X5_100`) para calibrar la relación píxel-centímetro. Sobre la máscara de segmentación de **YOLOv8n-seg** extrae **12 descriptores morfométricos** (área dorsal, largo, ancho, ancho torácico al 30–45 % del eje rotado, relación de aspecto y **7 Momentos Invariantes de Hu**) que alimentan un regresor **XGBoost** con validación fisiológica (`1–500 kg`) y **fallback automático a la ecuación alométrica de Huxley**. Además, corrige rotación **EXIF** móvil, infiere el ángulo de captura (`cenital`, `oblicuo`, `lateral`) y transmite video anotado en tiempo real mediante **HTTP MJPEG** (`DahuaStreamManager`).
+- **Estimación de Peso Multivista (YOLOv8n-seg + ArUco + ecuación de Huxley):** En lugar de depender de una distancia fija de cámara, el motor de visión detecta marcadores fiduciarios **ArUco** multi-diccionario (`DICT_4X4_100`, `DICT_4X4_50`, `DICT_5X5_100`) para calibrar la relación píxel-centímetro. Sobre la máscara de segmentación de **YOLOv8n-seg** mide el área dorsal y estima el peso con la **ecuación alométrica de Huxley**, con corrección de paralaje. El error medio (MAPE) fue de **5.11 % en 11 fotos**, una validación preliminar que falta ampliar en campo. El pipeline también extrae **12 descriptores morfométricos** (incluidos 7 Momentos Invariantes de Hu) para un regresor **XGBoost** que permanece **desactivado** hasta validarlo contra báscula. Además, corrige rotación **EXIF** móvil, infiere el ángulo de captura (`cenital`, `oblicuo`, `lateral`) y transmite video anotado mediante **HTTP MJPEG** (`DahuaStreamManager`).
 - **Puente Seguro On-Premise ↔ Nube para RTSP:** Mediante `conectar_camara.sh`, la cámara IP Dahua de la granja se enlaza a la instancia de Azure a través de un **túnel inverso SSH cifrado con reconexión automática** sobre la red interna del host, evitando abrir puertos RTSP en el router local o exponer el flujo de video a Internet.
 - **Persistencia Híbrida y Analítica Temporal (17 Tablas + TimescaleDB):** El esquema idempotente en **PostgreSQL 16 + TimescaleDB** cubre 17 tablas de negocio (animales, corrales, ciclos sanitarios, planes nutricionales, raciones, inventario/lotes, tratamientos, bioseguridad y reproducción). La tabla `registro_pesos` es una **hipertabla** particionada en chunks de 7 días con índices **BRIN**, alimentando un **Continuous Aggregate** horario (`cagg_pesos_diarios_corral`) y vistas SQL con funciones de ventana `LAG()` para calcular Ganancia Media Diaria (`vista_gmd_diaria_corral`) y auditoría de vacíos sanitarios *Todo Adentro / Todo Afuera* (`vista_auditoria_vacios_corral`).
 - **Idempotencia Atómica Offline-First (`pg_advisory_xact_lock`):** Las hipertablas de TimescaleDB no permiten índices únicos sin incluir la columna de partición temporal. Para evitar duplicados ante reintentos simultáneos desde campo, cada mutación móvil incluye un `id_local` (UUID v4) protegido por un bloqueo transaccional asesor (`SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))`), complementado por **índices únicos parciales** en las 7 tablas relacionales mutables offline.
