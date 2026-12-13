@@ -1,9 +1,9 @@
 # Otros Proyectos Destacados del Portafolio
 
 ## SSISENA — Módulo de Inclusión y Gestión PIAR
-Plataforma modular desarrollada en Django 5.2 (`homeApp` + `inclusionApp`) para el CTPI SENA Regional Cauca, orientada a la caracterización
-de aprendices con discapacidad y la gestión de Planes Individuales de Ajustes Razonables (PIAR). Incluye endpoints JSON asíncronos para
-filtrado multicriterio, trazabilidad de actas e interfaz con HTML5 semántico, WAI-ARIA (a11y) y navegación completa por teclado.
+Prototipo funcional (no está en producción) en Django 5.2 para el CTPI SENA Regional Cauca: registro de aprendices con discapacidad y
+seguimiento de sus Planes Individuales de Ajustes Razonables (PIAR). Santiago construyó las pantallas del panel público, de inclusión y
+profesional, sus endpoints JSON y pruebas automatizadas, con HTML5 semántico y atributos ARIA, sobre una base creada por otro integrante.
 
 ## api_restful_express — API RESTful de Alquiler de Vehículos
 API RESTful transaccional en Node.js y Express bajo patrón MVC con Sequelize ORM sobre PostgreSQL serverless (Neon.tech). Implementa

@@ -8,6 +8,7 @@ Santiago Avirama Gurrute es desarrollador Full-Stack enfocado en arquitectura de
 - Técnico en Sistemas — SENA CTPI Regional Cauca (Enero 2024).
 - Auditor Interno ISO/IEC 27001:2022 — TÜV NORD / ES-CIBER (Diciembre 2023).
 - Certificado Profesional de Ciberseguridad de Google — Google / Coursera (Febrero 2024).
+- Curso de Arquitectura de Software Aplicada — Platzi, 17 horas (aprobado en diciembre de 2026).
 - Formación continua en ingeniería de software, redes y terminal en Platzi e IBM / Coursera, con preparación activa para GitHub Foundations.
 
 ## Stack Técnico Principal
