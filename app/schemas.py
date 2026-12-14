@@ -1,5 +1,7 @@
 """Contratos Pydantic estrictos de entrada/salida para portafolio-rag-api."""
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -11,6 +13,10 @@ class ChatRequest(BaseModel):
         min_length=3,
         max_length=500,
         description="Pregunta del visitante sobre el perfil o proyectos de Santiago.",
+    )
+    language: Literal["es", "en"] = Field(
+        default="es",
+        description="Idioma de la página desde la que se pregunta.",
     )
 
 

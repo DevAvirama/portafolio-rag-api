@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.gemini_client import SAFETY_FALLBACK_MESSAGE, UpstreamGenerationError
 from app.main import app, limiter
-from app.prompt import build_user_prompt
+from app.prompt import ABSTENTION_MESSAGE_EN, SYSTEM_PROMPT, build_user_prompt
 from app.retrieval import VectorIndex
 from app.schemas import StructuredGeneration
 from scripts.build_index import (
@@ -40,6 +40,7 @@ class FakeAsyncLLM:
         self._error = error
         self.generate_called = False
         self.embed_called = False
+        self.system_prompt = ""
 
     async def embed_query(self, text: str) -> list[float]:
         self.embed_called = True
@@ -51,6 +52,7 @@ class FakeAsyncLLM:
         self, system_prompt: str, user_prompt: str
     ) -> StructuredGeneration:
         self.generate_called = True
+        self.system_prompt = system_prompt
         if self._error:
             raise self._error
         return StructuredGeneration(
@@ -253,6 +255,30 @@ def test_500_and_502_preserve_cors_headers(sample_index: VectorIndex) -> None:
         == "https://www.santiagoavirama.dev"
     )
     assert "boom" not in res_500.text
+
+
+def test_chat_language_selects_prompt_and_abstention(sample_index: VectorIndex) -> None:
+    app.state.vector_index = sample_index
+    fake_llm = FakeAsyncLLM(query_vector=[1.0, 0.0, 0.0])
+    app.state.llm = fake_llm
+
+    with TestClient(app) as client:
+        client.post("/api/chat", json={"question": "¿Qué stack usa?"})
+        spanish_prompt = fake_llm.system_prompt
+        client.post("/api/chat", json={"question": "What stack?", "language": "en"})
+        english_prompt = fake_llm.system_prompt
+        invalid = client.post("/api/chat", json={"question": "What stack?", "language": "fr"})
+
+    assert spanish_prompt == SYSTEM_PROMPT
+    assert english_prompt.startswith(SYSTEM_PROMPT)
+    assert "entirely in English" in english_prompt
+    assert invalid.status_code == 422
+
+    app.state.llm = FakeAsyncLLM(query_vector=[0.0, 0.0, 1.0])
+    with TestClient(app) as client:
+        res = client.post("/api/chat", json={"question": "Pasta recipe?", "language": "en"})
+
+    assert res.json() == {"answer": ABSTENTION_MESSAGE_EN, "sources": []}
 
 
 def test_prompt_serialization_escapes_delimiters(sample_index: VectorIndex) -> None:

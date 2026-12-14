@@ -22,6 +22,25 @@ REGLAS OBLIGATORIAS:
 4. Cuando respondas ("abstained": false), incluye en "cited_chunk_ids" ÚNICAMENTE los valores "id" de los fragmentos de "context_chunks" que realmente usaste como evidencia.
 5. Formato de "answer": escribe en TEXTO PLANO limpio (español claro, o inglés si preguntan en inglés, conservando términos técnicos en inglés). NO uses sintaxis Markdown cruda (no uses **negritas**, ni `backticks`, ni encabezados #, ni enlaces [texto](url)); usa párrafos breves o viñetas simples con guion "- "."""
 
+ABSTENTION_MESSAGE_EN = (
+    "I can only answer questions about the technical profile, education and "
+    "projects of Santiago Avirama documented in his portfolio."
+)
+
+# Se añade al final para que prevalezca sobre las reglas 3 y 5: el contexto está
+# en español y sin esta orden explícita el modelo responde en ese idioma.
+ENGLISH_OVERRIDE = f"""
+
+LANGUAGE (overrides rules 3 and 5): the visitor is reading the English version of the site. Write "answer" entirely in English, translating the facts from "context_chunks" without adding or changing any. If you abstain, use exactly this text in "answer": "{ABSTENTION_MESSAGE_EN}"."""
+
+
+def system_prompt_for(language: str) -> str:
+    return SYSTEM_PROMPT + ENGLISH_OVERRIDE if language == "en" else SYSTEM_PROMPT
+
+
+def abstention_for(language: str) -> str:
+    return ABSTENTION_MESSAGE_EN if language == "en" else ABSTENTION_MESSAGE
+
 
 def build_user_prompt(question: str, chunks: list[RetrievedChunk]) -> str:
     """Serializa contexto y pregunta como JSON válido para impedir inyección de delimitadores."""

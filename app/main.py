@@ -15,7 +15,7 @@ from slowapi.util import get_remote_address
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.gemini_client import GeminiClient, LLMProvider, UpstreamGenerationError
-from app.prompt import ABSTENTION_MESSAGE, SYSTEM_PROMPT, build_user_prompt
+from app.prompt import abstention_for, build_user_prompt, system_prompt_for
 from app.retrieval import VectorIndex
 from app.schemas import ChatRequest, ChatResponse, HealthResponse, SourceItem
 
@@ -231,13 +231,15 @@ async def chat(request: Request, body: ChatRequest) -> ChatResponse:
         chunks = index.search(query_vector, top_k=4, min_score=MIN_SIMILARITY_SCORE)
 
         if not chunks:
-            return ChatResponse(answer=ABSTENTION_MESSAGE, sources=[])
+            return ChatResponse(answer=abstention_for(body.language), sources=[])
 
         user_prompt = build_user_prompt(body.question, chunks)
-        generation = await llm.generate_answer(SYSTEM_PROMPT, user_prompt)
+        generation = await llm.generate_answer(system_prompt_for(body.language), user_prompt)
 
     if generation.abstained:
-        return ChatResponse(answer=generation.answer, sources=[])
+        # El aviso de bloqueo del cliente está en español.
+        answer = abstention_for("en") if body.language == "en" else generation.answer
+        return ChatResponse(answer=answer, sources=[])
 
     chunks_by_id = {c.id: c for c in chunks}
     cited_chunks = [
