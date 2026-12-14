@@ -24,7 +24,7 @@ REGLAS OBLIGATORIAS:
 
 ABSTENTION_MESSAGE_EN = (
     "I can only answer questions about the technical profile, education and "
-    "projects of Santiago Avirama documented in his portfolio."
+    "projects of Santiago Avirama documented in this portfolio."
 )
 
 # Se añade al final para que prevalezca sobre las reglas 3 y 5: el contexto está
