@@ -4,7 +4,7 @@ Microservicio **RAG (Retrieval-Augmented Generation)** liviano y asíncrono desp
 
 ## Arquitectura y Decisiones de Ingeniería
 
-- **RAG en memoria sin base vectorial externa (KISS / YAGNI):** Para un corpus curado (~22 fragmentos), `scripts/build_index.py` extrae metadatos YAML + secciones acotadas (`<= 1.800` caracteres), genera vectores de `768` dimensiones con `gemini-embedding-001` y serializa `data/index.json` (~248 KB). Al iniciar FastAPI (`lifespan`), la matriz NumPy se pre-normaliza (norma L2 = 1) resolviendo similitud coseno en `< 1 ms` y permitiendo escalar a `0` instancias en Cloud Run (`$0` en reposo).
+- **RAG en memoria sin base vectorial externa (KISS / YAGNI):** Para un corpus curado (33 fragmentos), `scripts/build_index.py` extrae metadatos YAML + secciones acotadas (`<= 1.800` caracteres), genera vectores de `768` dimensiones con `gemini-embedding-001` y serializa `data/index.json` (~383 KB). Al iniciar FastAPI (`lifespan`), la matriz NumPy se pre-normaliza (norma L2 = 1) resolviendo similitud coseno en `< 1 ms` y permitiendo escalar a `0` instancias en Cloud Run (`$0` en reposo).
 - **No bloqueo del *event loop* y plazos acotados:** Uso exclusivo del cliente asíncrono `google-genai` (`client.aio`) con `HttpOptions(timeout=12_000)` y `asyncio.timeout(18.0)` extremo a extremo.
 - **Grounding estricto y *Structured Outputs*:** Contexto y consulta no confiable serializados como JSON aislado; respuesta validada contra esquema Pydantic (`abstained`, `answer` en texto plano, `cited_chunk_ids`) filtrando únicamente las fuentes realmente citadas y distinguiendo bloqueos de seguridad frente a errores transitorios (`HTTP 502`).
 - **Defensa en profundidad:**
